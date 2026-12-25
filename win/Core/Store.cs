@@ -9,6 +9,8 @@ namespace Qingqiao.Core
 {
     /// <summary>A word in the notebooks.</summary>
     public sealed class Note { public Word Word; public string Language; public int Count; public string Day; }
+    /// <summary>A word that comes back on a day. Step says how far it got; Due is empty once it is known by heart.</summary>
+    public sealed class Review { public Word Word; public string Language, Due; public int Step; }
     public sealed class DayStats { public int Words, RightKeys, WrongKeys; public long Ms; }
     public sealed class ChapterDone { public int Times; public int BestWpm; public int LastAccuracy; }
 
@@ -23,6 +25,11 @@ namespace Qingqiao.Core
         public readonly List<Note> Errors, Stars;
         public readonly SortedDictionary<string, DayStats> Days = new SortedDictionary<string, DayStats>(StringComparer.Ordinal);
         public readonly Dictionary<string, ChapterDone> Done = new Dictionary<string, ChapterDone>();
+        /// <summary>The days until a word comes back, longer each time it is remembered.</summary>
+        public static readonly int[] Steps = { 1, 2, 4, 7, 15, 30, 60 };
+        readonly List<Review> reviews = new List<Review>();
+        readonly Dictionary<string, Review> reviewOf = new Dictionary<string, Review>();
+        bool areReviewsChanged;
         static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
 
         public Store(string folder)
@@ -36,6 +43,11 @@ namespace Qingqiao.Core
                 var f = l.Split('\t');
                 if (f.Length >= 5 && Int(f[1], out var w) && Int(f[2], out var r) && Int(f[3], out var x) && long.TryParse(f[4], out var ms))
                     Days[f[0]] = new DayStats { Words = w, RightKeys = r, WrongKeys = x, Ms = ms };
+            }
+            foreach (var l in Lines("review.tsv"))
+            {
+                var f = l.Split(new[] { '\t' }, 4);
+                if (f.Length == 4 && Int(f[1], out var step)) Add(new Review { Due = f[0], Step = Math.Max(0, Math.Min(step, Steps.Length)), Language = f[2], Word = new Word(f[3]) });
             }
             foreach (var l in Lines("chapters.tsv"))
             {
@@ -88,6 +100,41 @@ namespace Qingqiao.Core
             else if (i >= 0 && isErrorPractice) { if (--Errors[i].Count <= 0) Errors.RemoveAt(i); }
             else return;
             WriteNotes("errors.tsv", Errors);
+        }
+
+        // Many books have the same word with other words for its meaning. It is reviewed once.
+        static string ReviewKey(Word word, string language) => language + "\t" + word.Name;
+        void Add(Review r) { var key = ReviewKey(r.Word, r.Language); if (reviewOf.ContainsKey(key)) return; reviewOf[key] = r; reviews.Add(r); }
+
+        /// <summary>A word typed for the first time comes back tomorrow.</summary>
+        public void Plan(Word word, string language, DateTime now)
+        {
+            if (reviewOf.ContainsKey(ReviewKey(word, language))) return;
+            Add(new Review { Word = word, Language = language, Due = Day(now.AddDays(Steps[0])) });
+            areReviewsChanged = true;
+        }
+
+        /// <summary>One slip of the finger keeps the word where it is. After more of them, or a look at the answer, it starts over.</summary>
+        public void Reviewed(Word word, string language, int mistakes, bool hasPeeked, DateTime now)
+        {
+            if (!reviewOf.TryGetValue(ReviewKey(word, language), out var r)) return;
+            r.Step = hasPeeked || mistakes > 1 ? 0 : mistakes == 1 ? Math.Min(r.Step, Steps.Length - 1) : Math.Min(r.Step + 1, Steps.Length);
+            r.Due = r.Step < Steps.Length ? Day(now.AddDays(Steps[r.Step])) : "";
+            areReviewsChanged = true;
+        }
+
+        /// <summary>What is due today or was due before, the oldest first.</summary>
+        public List<Review> Due(DateTime now) { var today = Day(now); return reviews.Where(r => r.Due != "" && string.CompareOrdinal(r.Due, today) <= 0).OrderBy(r => r.Due, StringComparer.Ordinal).ToList(); }
+        public int DueOn(DateTime day) { var d = Day(day); return reviews.Count(r => r.Due == d); }
+        public int ReviewCount => reviews.Count;
+        public int KnownCount => reviews.Count(r => r.Due == "");
+
+        /// <summary>The list gets long, so it is written now and then instead of after every word.</summary>
+        public void SaveReviews()
+        {
+            if (!areReviewsChanged) return;
+            Write("review.tsv", reviews.Select(r => r.Due + "\t" + r.Step + "\t" + r.Language + "\t" + r.Word.Line));
+            areReviewsChanged = false;
         }
 
         public bool IsStarred(Word word) => Stars.Any(n => n.Word.Key == word.Key);

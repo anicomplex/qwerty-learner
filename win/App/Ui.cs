@@ -16,6 +16,8 @@ namespace Qingqiao
     {
         public string Id, Name;
         public bool IsDark;
+        /// <summary>The window shows Mica, the soft tint of the desktop picture that Windows 11 makes, instead of a color.</summary>
+        public bool IsGlass;
         public Color Bg, Bg2, Surface, Text, Sub, Accent, Wrong;
 
         public static readonly List<Theme> All = Encoding.UTF8.GetString(App.Embedded("themes.tsv")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l =>
@@ -25,13 +27,15 @@ namespace Qingqiao
             return new Theme { Id = f[0], Name = f[1], IsDark = f[2] == "1", Bg = C(3), Bg2 = C(4), Surface = C(5), Text = C(6), Sub = C(7), Accent = C(8), Wrong = C(9) };
         }).ToList();
 
-        /// <summary>"auto" follows Windows.</summary>
+        /// <summary>"auto" and "mica" follow Windows.</summary>
         public static Theme Find(string id)
         {
-            if (id == "auto")
+            if (id == "auto" || id == "mica")
             {
+                var isGlass = id == "mica";
                 var light = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) as int? ?? 1;
                 id = light == 0 ? "ink" : "paper";
+                if (isGlass) { var glass = (Theme)All.First(t => t.Id == id).MemberwiseClone(); glass.IsGlass = true; return glass; }
             }
             return All.FirstOrDefault(t => t.Id == id) ?? All[0];
         }
@@ -41,7 +45,7 @@ namespace Qingqiao
         public void Apply(ResourceDictionary r)
         {
             void Set(string key, Color c) { var b = new SolidColorBrush(c); b.Freeze(); r[key] = b; }
-            Set("Bg", Bg); Set("Surface", Surface); Set("Text", Text); Set("Sub", Sub); Set("Accent", Accent); Set("Wrong", Wrong);
+            Set("Bg", IsGlass ? Colors.Transparent : Bg); Set("Surface", IsGlass ? Alpha(Colors.White, IsDark ? 0.06 : 0.65) : Surface); Set("Sheet", Surface); Set("Text", Text); Set("Sub", Sub); Set("Accent", Accent); Set("Wrong", Wrong);
             Set("Line", Alpha(Text, 0.12)); Set("Hover", Alpha(Text, 0.06)); Set("Track", Alpha(Text, 0.22)); Set("AccentSoft", Alpha(Accent, 0.14));
             Set("OnAccent", IsDark ? Bg : Colors.White); Set("Shade", Alpha(Colors.Black, IsDark ? 0.45 : 0.18));
         }
@@ -53,6 +57,7 @@ namespace Qingqiao
         // From Tabler Icons, MIT License, copyright Paweł Kuna.
         public const string Eye = "M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M21 12q-3.6 6 -9 6t-9 -6q3.6 -6 9 -6t9 6",
             EyeOff = "M10.585 10.587a2 2 0 0 0 2.829 2.828 M16.681 16.673A8.7 8.7 0 0 1 12 18q-5.4 0 -9 -6q1.908 -3.18 4.32 -4.674 m2.86 -1.146A9 9 0 0 1 12 6q5.4 0 9 6q-1 1.665 -2.138 2.87 M3 3l18 18",
+            Headphones = "M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2z M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2z M4 15v-3a8 8 0 0 1 16 0v3",
             Leaf = "M5 21c.5 -4.5 2.5 -8 7 -10 M9 18c6.218 0 10.5 -3.288 11 -12V4h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z",
             Notebook = "M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2H6a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1 m3 0v18 m4 -14h2 m-2 4h2",
             Star = "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z",

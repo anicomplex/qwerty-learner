@@ -86,11 +86,12 @@ final class Session {
 }
 
 enum HideMode: Int {
-    case none, all, vowels, consonants
+    /// `listen` also hides the meaning: only the voice tells the word.
+    case none, all, vowels, consonants, listen
 
     func hides(_ c: Character) -> Bool {
         if self == .none || !(c.isLetter || c.isNumber) { return false }
-        return self == .all || "aeiouAEIOU".contains(c) == (self == .vowels)
+        return self == .all || self == .listen || "aeiouAEIOU".contains(c) == (self == .vowels)
     }
 }
 

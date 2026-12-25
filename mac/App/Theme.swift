@@ -4,6 +4,8 @@ struct Theme: Identifiable {
     let id, name: String
     let isDark: Bool
     let bg, bg2, surface, text, sub, accent, wrong: Color
+    /// The window lets the colors behind it through, as Mica does on Windows 11, instead of having one of its own.
+    var isGlass = false
 
     static let all: [Theme] = String(decoding: Resources.data("themes.tsv"), as: UTF8.self).pieces("\n").filter { !$0.isEmpty }.map { l in
         let f = l.pieces("\t")
@@ -14,12 +16,17 @@ struct Theme: Identifiable {
         return Theme(id: f[0], name: f[1], isDark: f[2] == "1", bg: c(3), bg2: c(4), surface: c(5), text: c(6), sub: c(7), accent: c(8), wrong: c(9))
     }
 
-    /// "auto" follows the system.
+    /// "auto" and "mica" follow the system.
     static func find(_ id: String, isSystemDark: Bool) -> Theme {
-        let wanted = id == "auto" ? (isSystemDark ? "ink" : "paper") : id
-        return all.first { $0.id == wanted } ?? all[0]
+        let wanted = id == "auto" || id == "mica" ? (isSystemDark ? "ink" : "paper") : id
+        var theme = all.first { $0.id == wanted } ?? all[0]
+        theme.isGlass = id == "mica"
+        return theme
     }
 
+    /// What pages and cards are painted with.
+    var back: Color { isGlass ? .clear : bg }
+    var card: Color { isGlass ? Color.white.opacity(isDark ? 0.06 : 0.65) : surface }
     var line: Color { text.opacity(0.12) }
     var hover: Color { text.opacity(0.06) }
     var soft: Color { accent.opacity(0.14) }
@@ -36,6 +43,16 @@ enum Resources {
     }
 }
 
+/// The system blurs what is behind the window. With "Reduce transparency" it draws a plain color itself.
+struct Glass: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .underWindowBackground; v.blendingMode = .behindWindow; v.state = .followsWindowActiveState
+        return v
+    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
 // MARK: Small parts
 
 struct CardButton: ButtonStyle {
@@ -47,7 +64,7 @@ struct CardButton: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return configuration.label
             .contentShape(shape)
-            .background(shape.fill(isSoft ? theme.soft : theme.surface))
+            .background(shape.fill(isSoft ? theme.soft : theme.card))
             .background(shape.fill(isHovered ? theme.hover : Color.clear))
             .overlay(shape.strokeBorder(isOn ? theme.accent : isHovered ? theme.sub.opacity(0.5) : theme.line, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.7 : 1)

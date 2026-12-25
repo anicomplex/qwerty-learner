@@ -38,7 +38,7 @@ struct GalleryView: View {
                         Image(systemName: "magnifyingglass").foregroundColor(theme.sub)
                         TextField("搜索词库和文章", text: $query).textFieldStyle(.plain).focused($isSearching)
                     }.font(.system(size: 13)).padding(.horizontal, 10).padding(.vertical, 6).frame(width: 240)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.surface)).overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(theme.line))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.card)).overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(theme.line))
                 }.padding(.trailing, 24).padding(.vertical, 12)
                 ScrollView {
                     Group {
@@ -49,7 +49,7 @@ struct GalleryView: View {
                 }.id("\(tab ?? -1) \(opened?.id ?? "") \(trimmed == "")")
             }
         }
-        .foregroundColor(theme.text).background(theme.bg)
+        .foregroundColor(theme.text).background(theme.back)
         .onAppear { tab = model.pack.tabs.firstIndex { $0.shelves.contains { $0.items.contains(where: holdsCurrent) } }; isSearching = true }
         .onChange(of: query) { _ in opened = nil }
     }
@@ -157,12 +157,12 @@ struct NotesView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            SideTabs(names: ["错题本", "生词本", "统计"], selected: $tab)
+            SideTabs(names: ["每日复习", "错题本", "生词本", "统计"], selected: $tab)
             ScrollView {
-                Group { if tab == 2 { StatsView() } else { list(tab == 0 ? .errors : .stars) } }
+                Group { if tab == 0 { ReviewView() } else if tab == 3 { StatsView() } else { list(tab == 1 ? .errors : .stars) } }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16).padding(.trailing, 24).padding(.bottom, 32)
             }.id(tab ?? 0).padding(.top, 1)
-        }.foregroundColor(theme.text).background(theme.bg)
+        }.foregroundColor(theme.text).background(theme.back)
     }
 
     @ViewBuilder private func list(_ which: Notebook) -> some View {
@@ -187,6 +187,34 @@ struct NotesView: View {
                     }.padding(.vertical, 7)
                     theme.line.frame(height: 1)
                 }
+            }
+        }
+    }
+}
+
+private struct ReviewView: View {
+    @EnvironmentObject private var model: Model
+    @Environment(\.theme) private var theme
+
+    private func day(_ i: Int) -> some View {
+        let date = Calendar.current.date(byAdding: .day, value: i, to: Date())!, n = model.store.dueCount(on: date)
+        let c = Calendar.current.dateComponents([.month, .day], from: date)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("\(n)").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundColor(n > 0 ? theme.accent : theme.sub)
+            Text(i == 1 ? "明天" : i == 2 ? "后天" : "\(c.month ?? 0) 月 \(c.day ?? 0) 日").font(.system(size: 12)).foregroundColor(theme.sub)
+        }.frame(width: 74, alignment: .leading)
+    }
+
+    var body: some View {
+        let store = model.store, due = store.due(Date()).count, all = store.reviewCount
+        VStack(alignment: .leading, spacing: 0) {
+            Text(due > 0 ? "今天有 \(due) 个词该复习" : all == 0 ? "还没有要复习的词" : "今天没有要复习的词").font(.system(size: 24, weight: .semibold))
+            Text(all == 0 ? "打过的词会自动排进来，第二天开始复习。" : "看释义写单词。记住了就隔更久再来：第 1、2、4、7、15、30、60 天。偷看或者错两次以上，从头开始。").font(.system(size: 14)).foregroundColor(theme.sub).padding(.top, 6)
+            if due > 0 { Button(due > Book.chapterLength ? "先复习 \(Book.chapterLength) 个" : "开始复习") { model.open(.review) }.buttonStyle(MainButton()).padding(.top, 18) }
+            if all > 0 {
+                Text("接下来七天").font(.system(size: 16, weight: .semibold)).padding(.top, 32).padding(.bottom, 12)
+                Flow(spacing: 0) { ForEach(1..<8, id: \.self) { day($0) } }
+                Text("一共排了 \(all) 个词，\(store.knownCount) 个已经记牢。").font(.system(size: 13)).foregroundColor(theme.sub).padding(.top, 28)
             }
         }
     }

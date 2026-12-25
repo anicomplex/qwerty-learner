@@ -204,8 +204,32 @@ namespace Qingqiao
 
         public NotesView(MainWindow window) : base(window, "记录")
         {
-            AddTab("错题本", true, () => ShowNotes("errors")); AddTab("生词本", false, () => ShowNotes("stars")); AddTab("统计", false, ShowStats);
-            ShowNotes("errors");
+            AddTab("每日复习", true, ShowReview); AddTab("错题本", false, () => ShowNotes("errors")); AddTab("生词本", false, () => ShowNotes("stars")); AddTab("统计", false, ShowStats);
+            ShowReview();
+        }
+
+        void ShowReview()
+        {
+            var panel = NewContent(); var store = Window.Store; int due = store.Due(DateTime.Now).Count;
+            panel.Children.Add(Ui.Text(due > 0 ? $"今天有 {due} 个词该复习" : store.ReviewCount == 0 ? "还没有要复习的词" : "今天没有要复习的词", 24, "Text", FontWeights.SemiBold, new Thickness(4, 0, 0, 6)));
+            panel.Children.Add(Ui.Text(store.ReviewCount == 0 ? "打过的词会自动排进来，第二天开始复习。" : "看释义写单词。记住了就隔更久再来：第 1、2、4、7、15、30、60 天。偷看或者错两次以上，从头开始。", 14, "Sub", null, new Thickness(4, 0, 0, 0)));
+            if (due > 0)
+            {
+                var go = Ui.TextButton(due > Book.ChapterLength ? $"先复习 {Book.ChapterLength} 个" : "开始复习", () => Window.OpenNotebook("review"), "Primary");
+                go.HorizontalAlignment = HorizontalAlignment.Left; go.Margin = new Thickness(4, 18, 0, 0); panel.Children.Add(go);
+            }
+            if (store.ReviewCount == 0) return;
+            panel.Children.Add(Ui.Text("接下来七天", 16, "Text", FontWeights.SemiBold, new Thickness(4, 32, 0, 12)));
+            var row = new WrapPanel { Margin = new Thickness(4, 0, 0, 0) };
+            for (int i = 1; i <= 7; i++)
+            {
+                var day = DateTime.Today.AddDays(i); int n = store.DueOn(day);
+                var cell = new StackPanel { Width = 74 };
+                cell.Children.Add(Ui.Text(n.ToString(), 22, n > 0 ? "Accent" : "Sub", FontWeights.SemiBold)); cell.Children.Add(Ui.Text(i == 1 ? "明天" : i == 2 ? "后天" : $"{day:M 月 d 日}", 12, "Sub"));
+                row.Children.Add(cell);
+            }
+            panel.Children.Add(row);
+            panel.Children.Add(Ui.Text($"一共排了 {store.ReviewCount} 个词，{store.KnownCount} 个已经记牢。", 13, "Sub", null, new Thickness(4, 28, 0, 0)));
         }
 
         void ShowNotes(string which)
@@ -277,6 +301,8 @@ namespace Qingqiao
     {
         public static readonly (string, string)[] Ambients = { ("", "安静"), ("rain", "雨"), ("wind", "风"), ("waves", "海浪") };
         static readonly string[] KeySounds = { "Default", "Alpacas", "Buckling Spring", "Cherry MX Blacks", "Cherry MX Blues", "Cherry MX Browns", "Gateron Black Inks", "Gateron Red Inks", "Holy Pandas", "Kailh Box Navies", "NovelKeys Creams", "SKCM Blue Alps", "Topre", "Turquoise Tealios" };
+        /// <summary>Only for its picture: a little of a blue desktop.</summary>
+        static readonly Theme Mica = new Theme { Id = "mica", Name = "云母", Accent = Color.FromRgb(0x4F, 0x46, 0xE5) };
         readonly StackPanel panel = new StackPanel { Margin = new Thickness(22, 14, 22, 30) };
         readonly MainWindow window;
         readonly Store store;
@@ -293,7 +319,7 @@ namespace Qingqiao
             void Swatches()
             {
                 swatches.Children.Clear();
-                foreach (var t in new[] { (Theme)null }.Concat(Theme.All)) swatches.Children.Add(Swatch(t, Swatches));
+                foreach (var t in new[] { null, Mica }.Concat(Theme.All)) swatches.Children.Add(Swatch(t, Swatches));
             }
             Swatches();
 
@@ -312,10 +338,11 @@ namespace Qingqiao
             Volume("ambientVolume", 40, () => Preview(store.Get("ambient", "")));
 
             Head("练习");
-            Label("默写时隐藏"); Chips(new[] { ("0", "不隐藏"), ("1", "全部"), ("2", "元音"), ("3", "辅音") }, "hide", "0", id => { if (id != "0") store.Set("lastHide", id); });
+            Label("看不看得见单词"); Chips(new[] { ("0", "跟打"), ("1", "默写"), ("2", "默写元音"), ("3", "默写辅音"), ("4", "听写") }, "hide", "0", id => { if (id != "0" && id != "4") store.Set("lastHide", id); });
             Label("每个词打几遍，下一章生效"); Chips(new[] { ("1", "1"), ("2", "2"), ("3", "3"), ("5", "5") }, "repeat", "1");
             Switch("打错后整词重打", "restart", true);
             Switch("不区分大小写", "ignoreCase", true);
+            Switch("打过的词排进每日复习", "plan", true);
             Switch("章内乱序，下一章生效", "shuffle", false);
 
             Head("显示");
@@ -324,13 +351,13 @@ namespace Qingqiao
             Switch("音标", "phonetic", true); Switch("释义", "trans", true); Switch("例句", "example", true);
 
             Head("快捷键");
-            foreach (var (key, what) in new[] { ("Tab 按住", "偷看答案"), ("Ctrl + J", "再听一遍"), ("Ctrl + D", "默写开关"), ("Ctrl + S", "收进生词本"), ("Ctrl + ← →", "上一个、下一个词"), ("F11", "禅意模式"), ("Esc", "返回") })
+            foreach (var (key, what) in new[] { ("Tab 按住", "偷看答案"), ("Ctrl + J", "再听一遍"), ("Ctrl + D", "默写开关"), ("Ctrl + T", "听写开关"), ("Ctrl + R", "每日复习"), ("Ctrl + S", "收进生词本"), ("Ctrl + ← →", "上一个、下一个词"), ("F11", "禅意模式"), ("Esc", "返回") })
             {
                 var row = new Grid { Margin = new Thickness(0, 3, 0, 3) }; var k = Ui.Text(key, 13, "Sub"); k.HorizontalAlignment = HorizontalAlignment.Right; row.Children.Add(Ui.Text(what, 13)); row.Children.Add(k); panel.Children.Add(row);
             }
 
             Head("关于");
-            panel.Children.Add(Ui.Text("轻敲 2.0。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。", 12, "Sub"));
+            panel.Children.Add(Ui.Text("轻敲 2.1。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。", 12, "Sub"));
             var folder = Ui.TextButton("打开数据文件夹", () => Process.Start("explorer.exe", "\"" + store.Folder + "\"")); folder.HorizontalAlignment = HorizontalAlignment.Left; folder.Margin = new Thickness(-10, 8, 0, 0); folder.SetResourceReference(Control.ForegroundProperty, "Accent"); panel.Children.Add(folder);
             Unloaded += (_, __) => { if (!window.IsZen) window.Mixer.Ambient("", 0); };
         }
@@ -363,8 +390,8 @@ namespace Qingqiao
         Button Swatch(Theme theme, Action refresh)
         {
             string id = theme?.Id ?? "auto"; bool isOn = store.Get("theme", "auto") == id;
-            var picture = new Grid { Width = 66, Height = 44 };
-            Border Face(Theme t, CornerRadius r) => new Border { Background = new SolidColorBrush(t.Bg), CornerRadius = r, Child = new TextBlock { Text = "Aa", FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(t.Accent), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+            var picture = new Grid { Width = 50, Height = 40 };
+            Border Face(Theme t, CornerRadius r) => new Border { Background = t == Mica ? new LinearGradientBrush(Color.FromRgb(0xDC, 0xE9, 0xFB), Color.FromRgb(0xF4, 0xE4, 0xF1), 45) : (Brush)new SolidColorBrush(t.Bg), CornerRadius = r, Child = new TextBlock { Text = "Aa", FontSize = theme == null ? 12 : 15, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(t.Accent), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             if (theme != null) picture.Children.Add(Face(theme, new CornerRadius(7)));
             else
             {
@@ -376,7 +403,8 @@ namespace Qingqiao
             frame.SetResourceReference(Border.BorderBrushProperty, isOn ? "Accent" : "Line");
             var body = new StackPanel(); body.Children.Add(frame);
             var name = Ui.Text(theme?.Name ?? "跟随系统", 12, isOn ? "Accent" : "Sub", null, new Thickness(0, 4, 0, 0)); name.HorizontalAlignment = HorizontalAlignment.Center; body.Children.Add(name);
-            var b = Ui.TextButton(body, () => { store.Set("theme", id); window.ApplyTheme(); refresh(); }); b.Padding = new Thickness(4); b.Margin = new Thickness(0, 0, 3, 4);
+            var b = Ui.TextButton(body, () => { store.Set("theme", id); window.ApplyTheme(); refresh(); }); b.Padding = new Thickness(4); b.Margin = new Thickness(0, 0, 0, 4);
+            if (theme == Mica) Ui.Tip(b, "背景透出一点桌面壁纸的颜色，深浅跟随系统。\n需要 Windows 11，并在系统设置里打开“透明效果”。");
             return b;
         }
     }

@@ -2,6 +2,9 @@
 
 打字练单词的小软件。Windows 版用 WPF 写，macOS 版用 SwiftUI 写，词库和记录格式相同。
 
+练习方式有跟打、默写、听写（只听发音）、文章、错题本、生词本、每日复习和禅意模式。打过的词第二天进入每日复习，记住了就隔更久再来（第 1、2、4、7、15、30、60 天）。
+主题“云母”在 Windows 11 22H2 或更新的系统上用 Mica，在 macOS 上用系统的半透明材质；更旧的 Windows 用普通底色。
+
 - `data/`：打包好的词库、主题、按键音。两个版本共用。
 - `win/`：Windows 版。`dotnet build win/App -c Release -o out`，得到一个 exe，用系统自带的 .NET Framework 4.8 运行。
 - `mac/`：macOS 版。`bash mac/build.sh`，得到 `mac/轻敲.app`，需要 macOS 13 或更新。

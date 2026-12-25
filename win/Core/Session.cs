@@ -103,14 +103,15 @@ namespace Qingqiao.Core
         }
     }
 
-    public enum HideMode { None, All, Vowels, Consonants }
+    /// <summary>Listen also hides the meaning: only the voice tells the word.</summary>
+    public enum HideMode { None, All, Vowels, Consonants, Listen }
 
     public static class Dictation
     {
         public static bool Hides(HideMode hide, char c)
         {
             if (hide == HideMode.None || !char.IsLetterOrDigit(c)) return false;
-            if (hide == HideMode.All) return true;
+            if (hide == HideMode.All || hide == HideMode.Listen) return true;
             return "aeiouAEIOU".IndexOf(c) >= 0 == (hide == HideMode.Vowels);
         }
     }

@@ -10,7 +10,7 @@ struct PracticeView: View {
             if let word = model.session.current { WordView(word: word).padding(.horizontal, 48) }
             Spacer(minLength: 0)
             if !model.isZen {
-                Text("直接打字就开始").font(.system(size: 13)).foregroundColor(theme.sub).opacity(model.hasStarted ? 0 : 1).animation(.easeOut(duration: 0.2), value: model.hasStarted)
+                Text(model.hintText == "" ? " " : model.hintText).font(.system(size: 13)).foregroundColor(theme.sub)
                 StatusView().padding(.top, 34).padding(.bottom, 30)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,24 +80,25 @@ private struct WordView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .modifier(Shake(animatableData: CGFloat(model.shakes)))
                 .animation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .linear(duration: 0.2), value: model.shakes)
-                .accessibilityLabel(Text(model.hiding == .none ? word.name : "默写"))
+                .accessibilityLabel(Text(model.hiding == .none ? word.name : model.isListening ? "听写" : "默写"))
             if !model.isArticle && !model.isZen {
                 Button(action: model.sayAgain) {
                     HStack(spacing: 8) {
-                        if model.value("phonetic", true) && model.phonetic != "" { Text(model.phonetic).font(.system(size: 16)) }
+                        if model.value("phonetic", true) && !model.isSecret && model.phonetic != "" { Text(model.phonetic).font(.system(size: 16)) }
                         Image(systemName: "speaker.wave.2").font(.system(size: 13))
                     }.foregroundColor(theme.sub).padding(8).contentShape(Rectangle())
                 }.buttonStyle(.plain).help("再听一遍  ⌘J").padding(.top, 8)
             }
-            if model.value("trans", true) {
+            if model.isTransShown {
                 Text(word.trans.joined(separator: word.trans.count > 3 ? "　" : "\n"))
                     .font(.system(size: model.isArticle ? 16 : 19)).lineSpacing(6).foregroundColor(theme.text).multilineTextAlignment(.center).padding(.top, model.isArticle || model.isZen ? 20 : 10)
+                    .opacity(model.isSecret ? 0 : 1).accessibilityHidden(model.isSecret)
             }
             if word.exampleEn != "" && !model.isZen && model.value("example", true) {
                 VStack(spacing: 6) {
                     Text(example).font(.system(size: 15)).foregroundColor(theme.text)
                     Text(word.exampleZh + (word.exampleSource == "" ? "" : "　Tatoeba #" + word.exampleSource)).font(.system(size: 13)).foregroundColor(theme.sub)
-                }.multilineTextAlignment(.center).padding(.top, 26)
+                }.multilineTextAlignment(.center).padding(.top, 26).opacity(model.isSecret ? 0 : 1).accessibilityHidden(model.isSecret)
             }
         }.frame(maxWidth: 860)
     }
@@ -146,7 +147,7 @@ struct ResultView: View {
     var body: some View {
         let s = model.session, seconds = s.activeMs / 1000
         VStack(spacing: 0) {
-            Text(model.isArticle ? "打完了" : model.missed.isEmpty ? "全对" : "完成").font(.system(size: 34, weight: .semibold)).foregroundColor(theme.text)
+            Text(model.isArticle ? "打完了" : model.isReview && !model.hasNext ? "今天的复习做完了" : model.missed.isEmpty ? "全对" : "完成").font(.system(size: 34, weight: .semibold)).foregroundColor(theme.text)
             Text(model.title + "  " + model.subtitle).font(.system(size: 14)).foregroundColor(theme.sub).padding(.top, 6)
             HStack(spacing: 0) {
                 number("\(Int(s.wpm.rounded()))", "WPM"); number("\(Int(s.accuracy * 100))%", "正确率"); number(String(format: "%d:%02d", seconds / 60, seconds % 60), "用时")
@@ -156,11 +157,14 @@ struct ResultView: View {
                 Text(model.missed.joined(separator: "　")).font(.system(size: 16)).foregroundColor(theme.text).multilineTextAlignment(.center).padding(.top, 8)
             }
             HStack(spacing: 18) {
-                Button("再来一遍") { model.again() }.buttonStyle(.plain).foregroundColor(theme.text)
-                if !model.isArticle && model.hiding == .none { Button("默写一遍") { model.again(hide: true) }.buttonStyle(.plain).foregroundColor(theme.text) }
-                Button(model.hasNext ? "继续  ↩" : "选词库  ↩") { model.goOn() }.buttonStyle(MainButton())
+                if !model.isReview { Button("再来一遍") { model.again() }.buttonStyle(.plain).foregroundColor(theme.text) }
+                if !model.isArticle && model.hiding == .none {
+                    Button("默写一遍") { model.again(.all) }.buttonStyle(.plain).foregroundColor(theme.text)
+                    Button("听写一遍") { model.again(.listen) }.buttonStyle(.plain).foregroundColor(theme.text)
+                }
+                Button(model.hasNext ? "继续  ↩" : model.isReview ? "回到词库练习  ↩" : "选词库  ↩") { model.goOn() }.buttonStyle(MainButton())
             }.font(.system(size: 14)).padding(.top, 36)
-        }.padding(24).frame(maxWidth: 640).frame(maxWidth: .infinity, maxHeight: .infinity).background(theme.bg)
+        }.padding(24).frame(maxWidth: 640).frame(maxWidth: .infinity, maxHeight: .infinity).background(theme.back)
     }
 }
 

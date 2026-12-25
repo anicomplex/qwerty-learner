@@ -40,6 +40,10 @@ st.set("theme", "ink"); st.learn(w("x"), "en", mistakes: 2, isErrorPractice: fal
 st.toggleStar(w("z"), "de", now: day); st.count(words: 3, right: 10, wrong: 1, ms: 5000, now: day); st.count(words: 2, right: 5, wrong: 0, ms: 1000, now: day); st.count(words: 1, right: 1, wrong: 0, ms: 1, now: later(-1)); st.finish("cet4", 0, wpm: 50, accuracy: 98); st.finish("cet4", 0, wpm: 40, accuracy: 90)
 st = Store(dir); check(st.get("theme", ""), "ink", "settings"); check(st.errors.map(\.word.name), ["y", "x"], "errors"); st.learn(w("x"), "en", mistakes: 0, isErrorPractice: true, now: day); check(st.errors.count, 1, "learned"); check(st.isStarred(w("z")), true, "star")
 check(st.on(day).words, 5, "day"); check(st.streak(day), 2, "streak"); check(st.streak(later(1)), 2, "streak kept"); check(st.streak(later(2)), 0, "streak lost"); check(st.done["cet4\t0"]!.bestWpm, 50, "best"); check(st.done["cet4\t0"]!.times, 2, "times")
+st.plan(w("r"), "en", now: day); st.plan(w("r", "other"), "en", now: later(1)); st.plan(w("s"), "en", now: day); st.plan(w("r"), "de", now: later(1)); check(st.reviewCount, 3, "planned once"); check(st.due(day).count, 0, "not today"); st.saveReviews(); st = Store(dir)
+check(st.due(later(1)).map(\.word.name), ["r", "s"], "due tomorrow"); check(st.due(later(9)).count, 3, "stays due"); check(st.dueCount(on: later(2)), 1, "due on")
+st.reviewed(w("r"), "en", mistakes: 0, hasPeeked: false, now: later(1)); check(st.dueCount(on: later(3)), 1, "two days later"); st.reviewed(w("r"), "en", mistakes: 1, hasPeeked: false, now: later(1)); check(st.dueCount(on: later(3)), 1, "a slip"); st.reviewed(w("r"), "en", mistakes: 0, hasPeeked: true, now: later(1)); check(st.dueCount(on: later(2)), 2, "peeked")
+for _ in 0..<7 { st.reviewed(w("s"), "en", mistakes: 0, hasPeeked: false, now: later(1)) }; check(st.knownCount, 1, "known"); st.saveReviews(); st = Store(dir); check(st.knownCount, 1, "known is kept"); check(st.due(later(999)).count, 2, "known is not due"); st.reviewed(w("s"), "en", mistakes: 2, hasPeeked: false, now: later(1)); check(st.knownCount, 0, "forgotten"); check(HideMode.listen.hides("e"), true, "listen")
 if CommandLine.arguments.count > 2 {
     // Records written by the Windows version.
     let other = Store(URL(fileURLWithPath: CommandLine.arguments[2]))
@@ -64,6 +68,7 @@ final class Fake: Sounds {
     func prepare(_ word: Word, _ language: String, british: Bool) { log.append("prepare:" + word.name) }
     func say(_ word: Word, _ language: String, british: Bool, volume: Double, isSentence: Bool) { log.append("say:" + word.name) }
     func stopSaying() {}
+    var onSilent: () -> Void = {}
 }
 let folder = dir.appendingPathComponent("flow"), fake = Fake(); let model = Model(pack: pack, store: Store(folder), sounds: fake)
 func rest(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
@@ -77,9 +82,20 @@ model.toggleDictation(); check(model.hiding, .all, "dictation"); check(model.isE
 model.toggleStar(); check(model.isStarred, true, "starred"); model.show(.gallery); type("abc"); check(model.session.position, 3, "covered"); check(model.escape(), true, "leave page"); check(model.escape(), false, "nothing to leave")
 model.move(-1); model.move(1); typeChapter(); check(model.isResultShown, true, "result"); check(model.missed, ["cancel"], "missed"); check(model.store.done["cet4\t0"]?.times, 1, "finished"); check(model.store.on(Date()).words, 20, "day words")
 model.goOn(); check(model.chapter, 1, "next chapter"); check(model.isResultShown, false, "result closed"); model.toggleZen(); check(model.isZen, true, "zen"); typeChapter(); check(model.chapter, 2, "zen goes on"); check(model.isResultShown, false, "no result in zen"); _ = model.escape(); check(model.isZen, false, "zen left")
-type(model.session.words[0].name); rest(0.16); model.save(); let again = Model(pack: pack, store: Store(folder), sounds: fake); check(again.chapter, 2, "resume chapter"); check(again.session.index, 1, "resume word")
+type(model.session.words[0].name); rest(0.16); model.save(); let again = Model(pack: pack, store: Store(folder), sounds: Fake()); check(again.chapter, 2, "resume chapter"); check(again.session.index, 1, "resume word")
 model.open(.errors); check(model.title, "错题本", "notebook"); check(model.hasNext, true, "more errors"); type("cancel"); rest(0.16); check(model.store.errors.count, 0, "learned"); check(model.isResultShown, true, "notebook done"); check(model.hasNext, false, "no more"); model.again(); check(model.page, .gallery, "nothing to repeat")
 model.open(pack.find("article:fox")!, 0); check(model.isArticle, true, "article"); type("One x"); rest(0.14); check(model.session.position, 4, "article waits"); check(model.isResultShown, false, "article runs")
 let volumes = pack.books.first { $0.group != nil }!; model.open(volumes, volumes.chapterCount - 1); check(model.hasNext, true, "next volume"); model.goOn(); check(model.book === volumes.group!.volumes[1], true, "opened volume")
+// Listening: the first key only asks for the voice, and the meaning comes once the word is typed or cannot be heard.
+model.open(pack.find("cet4")!, 0); fake.log = []; model.set("hide", HideMode.listen.rawValue); type("c"); check(model.session.position, 0, "first key only starts"); check(fake.log.first, "say:cancel", "says it"); check(model.isSecret, true, "secret")
+type("cancel"); check(model.isSecret, false, "told when typed"); rest(0.93); check(model.session.index, 1, "listening goes on"); check(model.isSecret, true, "secret again"); fake.onSilent(); check(model.isSecret, false, "silent word"); check(model.hintText, "这个词没有发音，看释义写", "silent hint"); model.toggleListening(); check(model.hiding, HideMode.none, "listening off")
+type("explosive"); rest(0.17); check(model.session.index, 2, "typing again")
+// Review: planned words are due tomorrow, so the clock is turned back in the file.
+model.save(); let rf = folder.appendingPathComponent("review.tsv"), planned = (try! String(contentsOf: rf, encoding: .utf8)).pieces("\n").filter { $0 != "" }; check(planned.count > 40, true, "planned \(planned.count)"); check(planned.contains { $0.contains("article") && $0.contains("One ") }, false, "no sentences")
+try! planned.prefix(3).map { "2020-01-01" + $0.dropFirst(10) }.joined(separator: "\n").write(to: rf, atomically: true, encoding: .utf8)
+let r = Model(pack: pack, store: Store(folder), sounds: Fake()); check(r.dueCount, 3, "due"); check(r.hintText.contains("3 个词该复习"), true, "due hint"); r.startReview(); check(r.title, "每日复习", "review"); check(r.hiding, .all, "review hides"); r.toggleDictation(); check(r.hiding, .all, "review stays hidden")
+r.peek(true); r.peek(false); for w in r.session.words { for c in w.name { r.type(c) }; rest(0.43) }; check(r.isResultShown, true, "review done"); check(r.hasNext, false, "nothing due"); r.save()
+check((try! String(contentsOf: rf, encoding: .utf8)).pieces("\n").filter { $0 != "" }.map { $0.pieces("\t")[1] }, ["0", "1", "1"], "peeked starts over"); r.goOn(); check(r.notebook == nil && r.book.id == "cet4" && r.session.index == 2, true, "back in the book"); check(r.isResultShown, false, "result closed after review")
+r.startReview(); check(r.page, .notes, "nothing to review")
 try? FileManager.default.removeItem(at: dir)
 print("\(n) checks, " + (failed ? "FAILED" : "ok")); exit(failed ? 1 : 0)

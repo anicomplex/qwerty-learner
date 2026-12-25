@@ -46,6 +46,8 @@ final class Audio: Sounds {
         }
     }
 
+    var onSilent: () -> Void = {}
+
     func play(_ name: String, volume: Double) {
         if name == "" || volume <= 0 { return }
         if samples[name] == nil { samples[name] = Mix.samples(Resources.data("sounds/\(name).wav")) }
@@ -99,7 +101,7 @@ final class Audio: Sounds {
 
     private func read(_ text: String, _ culture: String, _ volume: Double) {
         // A voice of another language would only spell the word out.
-        guard text != "", let v = AVSpeechSynthesisVoice(language: culture) else { return }
+        guard text != "", let v = AVSpeechSynthesisVoice(language: culture) else { onSilent(); return }
         let u = AVSpeechUtterance(string: text)
         u.voice = v; u.volume = Float(volume)
         voice.speak(u)
