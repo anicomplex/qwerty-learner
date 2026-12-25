@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Part of Windows 11, so the program is one small file and needs nothing installed. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Qingqiao</AssemblyName>
+    <RootNamespace>Qingqiao</RootNamespace>
+    <Version>2.0.0</Version>
+    <Product>轻敲</Product>
+    <AssemblyTitle>轻敲</AssemblyTitle>
+    <Company>轻敲</Company>
+    <Copyright>GPL-3.0，词库来自 Qwerty Learner</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Speech" />
+    <Compile Include="../Core/*.cs" LinkBase="Core" />
+    <EmbeddedResource Include="../../data/words.pack" LogicalName="words.pack" />
+    <EmbeddedResource Include="../../data/themes.tsv" LogicalName="themes.tsv" />
+    <EmbeddedResource Include="../../data/sounds/*.wav" LogicalName="sounds/%(Filename)" />
+    <Resource Include="app.ico" />
+  </ItemGroup>
+</Project>

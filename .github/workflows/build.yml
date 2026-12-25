@@ -1,0 +1,19 @@
+# Builds both apps. The results are under "Artifacts" on the page of the run.
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ARCHS="arm64 x86_64" ./mac/build.sh
+      - run: ditto -c -k --keepParent "mac/轻敲.app" Qingqiao-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Qingqiao-macOS, path: Qingqiao-macOS.zip }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build win/App -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with: { name: Qingqiao-Windows, path: out/Qingqiao.exe }

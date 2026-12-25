@@ -1,0 +1,23 @@
+using System; using System.IO; using System.Linq; using System.Text; using Qingqiao.Core;
+int n = 0; void Is(object got, object want, string what) { n++; if (!Equals(got, want)) { Console.WriteLine($"FAIL {what}: got {got}, want {want}"); Environment.ExitCode = 1; } }
+var pack = new Pack(File.ReadAllBytes(args[0]));
+Is(pack.Books.Count, 742, "books"); Is(pack.Tabs.Count, 8, "tabs");
+long words = 0; uint hash = 2166136261;
+foreach (var b in pack.Books) foreach (int c in new[] { 0, b.ChapterCount - 1 }.Distinct()) { var l = pack.Words(b, c); words += l.Count; if (l.Count == 0 || l.Any(w => w.Name == "")) Is(0, 1, "empty " + b.Id + " " + c); foreach (var w in l) foreach (var x in Encoding.UTF8.GetBytes(w.Line)) hash = (hash ^ x) * 16777619; }
+Console.WriteLine($"words {words} hash {hash}"); Is(hash, 3574719195u, "hash");
+var watch = System.Diagnostics.Stopwatch.StartNew(); for (int c = 0; c < 20; c++) pack.Words(pack.Find("cet6"), c * 3); Console.WriteLine($"a chapter opens in {watch.ElapsedMilliseconds / 20} ms");
+var cet = pack.Find("cet4"); Is(pack.Words(cet, 0)[0].Name, "cancel", "first"); Is(cet.ChapterCount, 131, "chapters"); Is(pack.Words(cet, 130).Count, 7, "last chapter");
+Is(pack.Search("雅思").Count > 5, true, "search"); Is(pack.Search("人教 三上")[0].Id, "pep-2024-san1", "search set");
+Word W(string s, string note = "") => new Word(s + "\t释义\t\t\t" + note);
+KeyResult Run(Session s, string keys, long gap = 100) { var r = KeyResult.Ignored; long t = 0; foreach (var c in keys) r = s.Type(c, t += gap); return r; }
+var a = new Session(new[] { W("ab"), W("c") }); Is(Run(a, "ab"), KeyResult.WordDone, "word"); a.Advance(); Is(a.Index, 1, "advance"); Is(a.Type('x', 300), KeyResult.Wrong, "wrong"); a.AfterWrong(); Is(a.Type('C', 400), KeyResult.AllDone, "all"); a.Advance(); Is(a.IsDone, true, "done"); Is(a.Mistakes[1], 1, "mistakes"); Is(a.ActiveMs, 300L, "time"); Is(Math.Round(a.Accuracy, 2), .75, "accuracy"); Is(a.Type('c', 1), KeyResult.Ignored, "after");
+var b2 = new Session(new[] { W("abc") }); Run(b2, "abx"); b2.AfterWrong(); Is(b2.Position, 0, "restart"); b2.RestartWord = false; Run(b2, "abx"); b2.AfterWrong(); Is(b2.Position, 2, "wait");
+var r2 = new Session(new[] { W("a"), W("b") }) { Repeat = 2 }; Is(r2.Type('a', 0), KeyResult.WordDone, "round 1"); r2.Advance(); Is(r2.Index, 0, "same word"); r2.Type('a', 9000); r2.Advance(); Is(r2.Index, 1, "next word"); Is(r2.ActiveMs, 3000L, "rest"); Is(r2.Type('b', 9100), KeyResult.WordDone, "last, round 1"); Is(r2.Type('b', 9200), KeyResult.AllDone, "last, round 2");
+var m = new Session(new[] { W("ab"), W("c") }); m.Type('a', 0); m.Move(1); Is(m.Position, 0, "skip"); m.Move(-5); Is(m.Index, 0, "back"); m.Move(9); Is(m.IsDone, true, "end"); 
+Is(Run(new Session(new[] { W("café ß") }), "cafe s"), KeyResult.AllDone, "accents"); Is(Run(new Session(new[] { W("好") }), "j"), KeyResult.AllDone, "no key"); Is(Run(new Session(new[] { W("A") }) { IgnoreCase = false }, "a"), KeyResult.Wrong, "case"); Is(Run(new Session(new[] { W("it's") }), "it’s"), KeyResult.AllDone, "quote"); Is(Run(new Session(new[] { W("a") }), "\b"), KeyResult.Ignored, "control");
+Is(Dictation.Hides(HideMode.Vowels, 'e'), true, "vowel"); Is(Dictation.Hides(HideMode.Consonants, 'e'), false, "not vowel"); Is(Dictation.Hides(HideMode.All, ' '), false, "space"); Is(Dictation.Hides(HideMode.Consonants, 'b'), true, "consonant");
+Is(Voice.Query(W("a b"), "en", true), "audio=a%20b&type=1", "voice"); Is(Voice.Query(W("ao", "あお"), "romaji", false), "audio=%E3%81%82%E3%81%8A&le=jap", "voice ja"); Is(Voice.Query(W("TV/x (y)"), "en", false), "audio=TV&type=2", "voice slash");
+var dir = Path.Combine(Path.GetTempPath(), "qq" + Guid.NewGuid()); var day = new DateTime(2026, 12, 25, 10, 0, 0); var st = new Store(dir);
+st.Set("theme", "ink"); st.Learn(W("x"), "en", 2, false, day); st.Learn(W("y"), "en", 1, false, day); st.Learn(W("x"), "en", 0, false, day); st.ToggleStar(W("z"), "de", day); st.Count(3, 10, 1, 5000, day); st.Count(2, 5, 0, 1000, day); st.Count(1, 1, 0, 1, day.AddDays(-1)); st.Finish("cet4", 0, 50, 98); st.Finish("cet4", 0, 40, 90);
+st = new Store(dir); Is(st.Get("theme", ""), "ink", "settings"); Is(string.Join("", st.Errors.Select(e => e.Word.Name)), "yx", "errors"); st.Learn(W("x"), "en", 0, true, day); Is(st.Errors.Count, 1, "learned"); Is(st.IsStarred(W("z")), true, "star"); Is(st.On(day).Words, 5, "day"); Is(st.Streak(day), 2, "streak"); Is(st.Streak(day.AddDays(1)), 2, "streak kept"); Is(st.Streak(day.AddDays(2)), 0, "streak lost"); Is(st.Done["cet4\t0"].BestWpm, 50, "best"); Is(st.Done["cet4\t0"].Times, 2, "times");
+Directory.Delete(dir, true); Console.WriteLine($"{n} checks, " + (Environment.ExitCode == 0 ? "ok" : "FAILED"));

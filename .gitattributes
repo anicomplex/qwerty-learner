@@ -1,0 +1,8 @@
+# 脚本和数据在两个系统上都用同样的换行
+*.sh text eol=lf
+*.swift text eol=lf
+*.tsv text eol=lf
+*.pack binary
+*.wav binary
+*.ico binary
+*.icns binary
