@@ -23,12 +23,18 @@ function Shot($name) {
 function Start-App($settings) {
   if ($script:p -and !$script:p.HasExited) { $script:p.CloseMainWindow() | Out-Null; $script:p.WaitForExit(5000) | Out-Null }
   New-Item -ItemType Directory -Force $data | Out-Null; [IO.File]::WriteAllText("$data\settings.txt", $settings)
-  $script:p = Start-Process $exe -PassThru; $t = Get-Date
+  Copy-Item .github/shots/review.tsv "$data\review.tsv"; $script:p = Start-Process $exe -PassThru; $t = Get-Date
   while ($script:p.MainWindowHandle -eq 0 -and ((Get-Date) - $t).TotalSeconds -lt 30) { Start-Sleep -m 100; $script:p.Refresh() }
   "window after $([int]((Get-Date) - $t).TotalMilliseconds) ms"; Start-Sleep 3; [U]::ShowWindow($script:p.MainWindowHandle, 5) | Out-Null; [U]::SetForegroundWindow($script:p.MainWindowHandle) | Out-Null; Start-Sleep 1; "in front: $([U]::GetForegroundWindow() -eq $script:p.MainWindowHandle)" }
-Start-App "theme=paper`n"; Keys "cancelexplo"; Start-Sleep 1; Shot win1
-Click 178 28; Start-Sleep 1; Shot win2; Keys "{ESC}"; Start-Sleep 1
-$r = Rect; Click ($r.Rr - $r.L - 60) 28; Start-Sleep 2; Shot win3; Keys "{ESC}"; Start-Sleep 1
-Start-App "theme=pine`n"; Keys "cancelex"; Start-Sleep 1; Keys "{F11}"; Start-Sleep 6; Shot win4; Keys "{ESC}"; Start-Sleep 1
-$script:p.CloseMainWindow() | Out-Null; $script:p.WaitForExit(5000) | Out-Null
-"records:"; Get-ChildItem $data | ForEach-Object Name; Get-Content "$data\settings.txt"; if (Test-Path "$data\error.log") { Get-Content "$data\error.log" }
+
+Add-Type 'using System; using System.Runtime.InteropServices; public static class V { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d); [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s); }'
+$b = New-Object Drawing.Bitmap 1920, 1080; $g = [Drawing.Graphics]::FromImage($b); $br = New-Object Drawing.Drawing2D.LinearGradientBrush (New-Object Drawing.Rectangle 0,0,1920,1080), ([Drawing.Color]::FromArgb(20,90,230)), ([Drawing.Color]::FromArgb(240,60,130)), 30; $g.FillRectangle($br, 0, 0, 1920, 1080); $b.Save("$pwd\\wall.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
+"wallpaper $([V]::SystemParametersInfo(20, 0, "$pwd\\wall.bmp", 3))"; $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'
+"build $([Environment]::OSVersion.Version) transparency $((Get-ItemProperty $k).EnableTransparency)"; Set-ItemProperty $k EnableTransparency 1; Start-Sleep 2
+Start-App "theme=mica`n"; $v = 0; $hr = [V]::DwmGetWindowAttribute($p.MainWindowHandle, 38, [ref]$v, 4); "backdrop $v hr $hr"
+Shot m1; Keys '^t'; Start-Sleep 2; Shot m2; Keys 'cancel'; Start-Sleep -m 300; Shot m3; Start-Sleep 2; Keys '^t'
+Keys '^l'; Start-Sleep 2; Shot m4; Keys '{ESC}'; Keys '^b'; Start-Sleep 2; Shot m5; Keys '{ESC}'; Start-Sleep 1
+Keys '^r'; Start-Sleep 1; Keys 'numerous'; Start-Sleep 1; Keys 'cancel'; Start-Sleep 2; Shot m6; Keys '{ENTER}'; Start-Sleep 1; Keys '{F11}'; Start-Sleep 2; Keys '{ESC}'; Start-Sleep 2; Shot m7
+Set-ItemProperty $k AppsUseLightTheme 0; Start-App "theme=mica`nhide=1`n"; Keys 'can'; Click 178 28; Start-Sleep 1; Shot m8
+$p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null; Get-Content -Encoding UTF8 "$data\\review.tsv"; if (Test-Path "$data\\error.log") { Get-Content "$data\\error.log" }
+

@@ -130,7 +130,7 @@
             <Track x:Name="PART_Track" Height="22">
               <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SliderSide}" Background="{DynamicResource Accent}" Command="Slider.DecreaseLarge" /></Track.DecreaseRepeatButton>
               <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SliderSide}" Background="{DynamicResource Track}" Command="Slider.IncreaseLarge" /></Track.IncreaseRepeatButton>
-              <Track.Thumb><Thumb Focusable="False"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="16" Height="16" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Surface}" StrokeThickness="3" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+              <Track.Thumb><Thumb Focusable="False"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="16" Height="16" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Sheet}" StrokeThickness="3" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
             </Track>
           </ControlTemplate>
         </Setter.Value>
@@ -154,7 +154,7 @@
       <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="ToolTip"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="9,5"><ContentPresenter /></Border></ControlTemplate>
+          <ControlTemplate TargetType="ToolTip"><Border Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="9,5"><ContentPresenter /></Border></ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>

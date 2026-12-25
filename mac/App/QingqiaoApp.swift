@@ -59,11 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var body: some Scene {
         Window("轻敲", id: "main") { RootView().environmentObject(delegate.model) }
             .defaultSize(width: 1000, height: 680)
-            #if TB_C
-            .windowToolbarStyle(.unified(showsTitle: true))
-            #else
             .windowToolbarStyle(.unified(showsTitle: false))
-            #endif
             .commands { Menus(model: delegate.model) }
     }
 }
@@ -75,10 +71,12 @@ struct Menus: Commands {
         CommandGroup(replacing: .help) {}
         CommandMenu("练习") {
             Button("词库") { model.show(.gallery) }.keyboardShortcut("l")
-            Button("错题、生词和统计") { model.show(.notes) }.keyboardShortcut("b")
+            Button("复习、错题、生词和统计") { model.show(.notes) }.keyboardShortcut("b")
+            Button("每日复习") { model.startReview() }.keyboardShortcut("r")
             Divider()
             Button("再听一遍") { model.sayAgain() }.keyboardShortcut("j")
-            Button(model.hiding == .none ? "开始默写" : "结束默写") { model.toggleDictation() }.keyboardShortcut("d")
+            Button(model.isDictation ? "结束默写" : "开始默写") { model.toggleDictation() }.keyboardShortcut("d").disabled(model.isReview)
+            Button(model.isListening ? "结束听写" : "开始听写") { model.toggleListening() }.keyboardShortcut("t")
             Button(model.isStarred ? "移出生词本" : "收进生词本") { model.toggleStar() }.keyboardShortcut("s")
             Divider()
             Button(model.isZen ? "离开禅意模式" : "禅意模式") { model.toggleZen() }.keyboardShortcut(.return)
@@ -95,17 +93,18 @@ struct RootView: View {
     /// Buttons, sliders and the title bar follow the theme too.
     private func applyAppearance() {
         let id = model.value("theme", "auto")
-        NSApp.appearance = id == "auto" ? nil : NSAppearance(named: Theme.find(id, isSystemDark: false).isDark ? .darkAqua : .aqua)
+        NSApp.appearance = id == "auto" || id == "mica" ? nil : NSAppearance(named: Theme.find(id, isSystemDark: false).isDark ? .darkAqua : .aqua)
     }
 
     var body: some View {
         let theme = self.theme
         ZStack {
-            theme.bg.ignoresSafeArea()
+            if theme.isGlass { Glass().ignoresSafeArea() } else { theme.bg.ignoresSafeArea() }
             if model.isZen { ZenBackground().transition(.opacity) }
-            PracticeView()
+            // A page on glass has no color of its own, so what lies under it has to go.
+            PracticeView().opacity(theme.isGlass && (model.page != nil || model.isResultShown) ? 0 : 1)
             if model.isZen { ZenBar() }
-            if model.isResultShown { ResultView().transition(.opacity) }
+            if model.isResultShown { ResultView().opacity(theme.isGlass && model.page != nil ? 0 : 1).transition(.opacity) }
             if model.page == .gallery { GalleryView().transition(.opacity) }
             if model.page == .notes { NotesView().transition(.opacity) }
             if model.isSettingsOpen {
@@ -119,9 +118,6 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.6), value: model.isZen)
         .environment(\.theme, theme)
         .frame(minWidth: 760, minHeight: 500)
-        #if TB_C
-        .navigationTitle("")
-        #endif
         .toolbar { tools }
         .toolbar(model.isZen ? .hidden : .automatic, for: .windowToolbar)
         .toolbarBackground(.hidden, for: .windowToolbar)
@@ -139,18 +135,18 @@ struct RootView: View {
                 }.help("换词库或章节  ⌘L")
             }
         }
-        #if TB_A
+        // Without a title in between, macOS 26 would put the buttons right beside the name of the book.
         ToolbarItem(placement: .automatic) { Spacer() }
-        #elseif TB_B
-        if #available(macOS 26.0, *) { ToolbarSpacer(.flexible) }
-        #endif
         ToolbarItemGroup(placement: .primaryAction) {
             if model.page == nil && !model.isArticle && !model.isResultShown {
-                Button(action: model.toggleDictation) { Label("默写", systemImage: model.hiding == .none ? "eye" : "eye.slash") }.help("默写  ⌘D")
+                if !model.isReview { Button(action: model.toggleDictation) { Label("默写", systemImage: model.isDictation ? "eye.slash" : "eye") }.help("默写  ⌘D") }
+                Button(action: model.toggleListening) { Label("听写", systemImage: model.isListening ? "headphones.circle.fill" : "headphones") }.help("听写，只听发音  ⌘T")
                 Button(action: model.toggleStar) { Label("生词", systemImage: model.isStarred ? "star.fill" : "star") }.help("收进生词本  ⌘S")
             }
             if model.page == nil {
-                Button { model.show(.notes) } label: { Label("记录", systemImage: "book.closed") }.help("错题、生词和统计  ⌘B")
+                Button { model.show(.notes) } label: {
+                    Image(systemName: "book.closed").overlay(alignment: .topTrailing) { if model.dueCount > 0 { Circle().fill(theme.accent).frame(width: 6, height: 6).offset(x: 3, y: -2) } }
+                }.accessibilityLabel(Text("记录")).help("复习、错题、生词和统计  ⌘B")
                 Button { model.isSettingsOpen.toggle() } label: { Label("设置", systemImage: "slider.horizontal.3") }.help("主题、声音和设置  ⌘,")
                 Button(action: model.toggleZen) { Label("禅意", systemImage: "leaf") }.help("禅意模式  ⌘↩")
             }

@@ -2,6 +2,8 @@ import Foundation
 
 /// A word in the notebooks.
 struct Note: Identifiable { let word: Word; let language: String; var count: Int; var day: String; var id: String { word.key } }
+/// A word that comes back on a day. `step` says how far it got; `due` is empty once it is known by heart.
+struct Review { let word: Word; let language: String; var due: String; var step: Int }
 struct DayStats { var words = 0, rightKeys = 0, wrongKeys = 0, ms = 0 }
 struct ChapterDone { var times = 0, bestWpm = 0, lastAccuracy = 0 }
 
@@ -14,6 +16,10 @@ final class Store {
     private(set) var days: [String: DayStats] = [:]
     private(set) var done: [String: ChapterDone] = [:]
 
+    /// The days until a word comes back, longer each time it is remembered.
+    static let steps = [1, 2, 4, 7, 15, 30, 60]
+    private var reviews: [Review] = [], reviewAt: [String: Int] = [:], areReviewsChanged = false
+
     init(_ folder: URL) {
         self.folder = folder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -22,6 +28,10 @@ final class Store {
         for l in lines("days.tsv") {
             let f = l.pieces("\t"), n = f.dropFirst().compactMap { Int($0) }
             if n.count >= 4 { days[f[0]] = DayStats(words: n[0], rightKeys: n[1], wrongKeys: n[2], ms: n[3]) }
+        }
+        for l in lines("review.tsv") {
+            let f = l.pieces("\t")
+            if f.count >= 4, let step = Int(f[1]) { add(Review(word: Word(f[3...].joined(separator: "\t")), language: f[2], due: f[0], step: max(0, min(step, Store.steps.count)))) }
         }
         for l in lines("chapters.tsv") {
             let f = l.pieces("\t"), n = f.dropFirst(2).compactMap { Int($0) }
@@ -78,6 +88,43 @@ final class Store {
             if errors[i].count <= 0 { errors.remove(at: i) }
         } else { return }
         write("errors.tsv", errors)
+    }
+
+    // Many books have the same word with other words for its meaning. It is reviewed once.
+    private func reviewKey(_ word: Word, _ language: String) -> String { language + "\t" + word.name }
+    private func add(_ r: Review) { let key = reviewKey(r.word, r.language); if reviewAt[key] == nil { reviewAt[key] = reviews.count; reviews.append(r) } }
+    private static func day(_ now: Date, plus days: Int) -> String { day(calendar.date(byAdding: .day, value: days, to: now)!) }
+
+    /// A word typed for the first time comes back tomorrow.
+    func plan(_ word: Word, _ language: String, now: Date) {
+        if reviewAt[reviewKey(word, language)] != nil { return }
+        add(Review(word: word, language: language, due: Store.day(now, plus: Store.steps[0]), step: 0))
+        areReviewsChanged = true
+    }
+
+    /// One slip of the finger keeps the word where it is. After more of them, or a look at the answer, it starts over.
+    func reviewed(_ word: Word, _ language: String, mistakes: Int, hasPeeked: Bool, now: Date) {
+        guard let i = reviewAt[reviewKey(word, language)] else { return }
+        let step = reviews[i].step, last = Store.steps.count
+        reviews[i].step = hasPeeked || mistakes > 1 ? 0 : mistakes == 1 ? min(step, last - 1) : min(step + 1, last)
+        reviews[i].due = reviews[i].step < last ? Store.day(now, plus: Store.steps[reviews[i].step]) : ""
+        areReviewsChanged = true
+    }
+
+    /// What is due today or was due before, the oldest first.
+    func due(_ now: Date) -> [Review] {
+        let today = Store.day(now), found = reviews.enumerated().filter { $0.element.due != "" && $0.element.due <= today }
+        return found.sorted { ($0.element.due, $0.offset) < ($1.element.due, $1.offset) }.map(\.element)
+    }
+    func dueCount(on day: Date) -> Int { let d = Store.day(day); return reviews.reduce(0) { $0 + ($1.due == d ? 1 : 0) } }
+    var reviewCount: Int { reviews.count }
+    var knownCount: Int { reviews.reduce(0) { $0 + ($1.due == "" ? 1 : 0) } }
+
+    /// The list gets long, so it is written now and then instead of after every word.
+    func saveReviews() {
+        if !areReviewsChanged { return }
+        write("review.tsv", reviews.map { "\($0.due)\t\($0.step)\t\($0.language)\t\($0.word.line)" })
+        areReviewsChanged = false
     }
 
     func isStarred(_ word: Word) -> Bool { stars.contains { $0.id == word.key } }

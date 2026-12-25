@@ -28,7 +28,7 @@
             <TextBlock x:Name="ExampleZh" HorizontalAlignment="Center" TextAlignment="Center" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Sub}" Margin="0,5,0,0" />
           </StackPanel>
         </StackPanel>
-        <TextBlock x:Name="StartHint" Text="直接打字就开始" Foreground="{DynamicResource Sub}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+        <TextBlock x:Name="StartHint" Foreground="{DynamicResource Sub}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
       </Grid>
 
       <StackPanel x:Name="Status" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -44,7 +44,7 @@
     <Grid x:Name="PageLayer" Visibility="Collapsed" Background="{DynamicResource Bg}" />
     <Grid x:Name="SheetLayer" Visibility="Collapsed">
       <Border x:Name="Shade" Background="{DynamicResource Shade}" MouseLeftButtonDown="OnShade" WindowChrome.IsHitTestVisibleInChrome="True" />
-      <Border x:Name="Sheet" Width="360" HorizontalAlignment="Right" Background="{DynamicResource Surface}" WindowChrome.IsHitTestVisibleInChrome="True" />
+      <Border x:Name="Sheet" Width="360" HorizontalAlignment="Right" Background="{DynamicResource Sheet}" WindowChrome.IsHitTestVisibleInChrome="True" />
     </Grid>
 
     <StackPanel x:Name="CaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0" WindowChrome.IsHitTestVisibleInChrome="True" />

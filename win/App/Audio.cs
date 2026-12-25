@@ -192,6 +192,8 @@ namespace Qingqiao
         bool hasNoVoice;
         int turn;
         Action onFailure;
+        /// <summary>There was neither a recording nor a voice for the word.</summary>
+        public event Action Silent;
 
         public Speaker(string folder)
         {
@@ -245,7 +247,7 @@ namespace Qingqiao
             if (mine != turn) return;
             var text = Voice.Text(word, language);
             if (isSentence) text = word.Name;
-            void Read() => ReadWithWindows(text, Voice.Culture(language, british), volume);
+            void Read() { if (!ReadWithWindows(text, Voice.Culture(language, british), volume)) Silent?.Invoke(); }
             if (path == null) { Read(); return; }
             onFailure = () => { if (mine == turn) Read(); };
             player.Open(new Uri(path));
@@ -253,9 +255,9 @@ namespace Qingqiao
             player.Play();
         }
 
-        void ReadWithWindows(string text, string culture, double volume)
+        bool ReadWithWindows(string text, string culture, double volume)
         {
-            if (hasNoVoice || text == "") return;
+            if (hasNoVoice || text == "") return false;
             try
             {
                 voice = voice ?? new SpeechSynthesizer();
@@ -268,13 +270,14 @@ namespace Qingqiao
                     if (best == null && name.Substring(0, 2) == culture.Substring(0, 2)) best = v.VoiceInfo;
                 }
                 // A voice of another language would only spell the word out.
-                if (best == null) return;
+                if (best == null) return false;
                 voice.SelectVoice(best.Name);
                 voice.Volume = (int)(volume * 100);
                 voice.SpeakAsync(text);
+                return true;
             }
             // Some editions of Windows come without voices.
-            catch (Exception) { hasNoVoice = true; }
+            catch (Exception) { hasNoVoice = true; return false; }
         }
 
         public void Stop()
