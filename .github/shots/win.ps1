@@ -32,9 +32,7 @@ $b = New-Object Drawing.Bitmap 1920, 1080; $g = [Drawing.Graphics]::FromImage($b
 "wallpaper $([V]::SystemParametersInfo(20, 0, "$pwd\\wall.bmp", 3))"; $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'
 "build $([Environment]::OSVersion.Version) transparency $((Get-ItemProperty $k).EnableTransparency)"; Set-ItemProperty $k EnableTransparency 1; Start-Sleep 2
 Start-App "theme=mica`n"; $v = 0; $hr = [V]::DwmGetWindowAttribute($p.MainWindowHandle, 38, [ref]$v, 4); "backdrop $v hr $hr"
-Shot m1; Keys '^t'; Start-Sleep 2; Shot m2; Keys 'cancel'; Start-Sleep -m 300; Shot m3; Start-Sleep 2; Keys '^t'
-Keys '^l'; Start-Sleep 2; Shot m4; Keys '{ESC}'; Keys '^b'; Start-Sleep 2; Shot m5; Keys '{ESC}'; Start-Sleep 1
-Keys '^r'; Start-Sleep 1; Keys 'numerous'; Start-Sleep 1; Keys 'cancel'; Start-Sleep 2; Shot m6; Keys '{ENTER}'; Start-Sleep 1; Keys '{F11}'; Start-Sleep 2; Keys '{ESC}'; Start-Sleep 2; Shot m7
-Set-ItemProperty $k AppsUseLightTheme 0; Start-App "theme=mica`nhide=1`n"; Keys 'can'; Click 178 28; Start-Sleep 1; Shot m8
-$p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null; Get-Content -Encoding UTF8 "$data\\review.tsv"; if (Test-Path "$data\\error.log") { Get-Content "$data\\error.log" }
-
+Click 940 28; Start-Sleep 3; Shot n1; Keys '{ESC}'; Start-Sleep 1; Click 208 28; Start-Sleep 2; Shot n2; Keys '{ESC}'; Start-Sleep 1
+Keys '^r'; Start-Sleep 1; Keys 'numerous'; Start-Sleep 1; Keys 'cancel'; Start-Sleep 2; Shot n3; Keys '{ENTER}'; Start-Sleep 1
+[U]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; Start-Sleep 2; Shot n4; [U]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; Start-Sleep 1; Shot n5
+Keys '%{F4}'; "closed by Alt+F4: $($p.WaitForExit(5000))"; Get-Content -Encoding UTF8 "$data\review.tsv" | ForEach-Object { $_.Substring(0, 16) }; if (Test-Path "$data\error.log") { Get-Content "$data\error.log" }

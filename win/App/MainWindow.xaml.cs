@@ -503,6 +503,7 @@ namespace Qingqiao
 
         void ShowResult(int wpm, int accuracy)
         {
+            RenderMarks();
             var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 640, Margin = new Thickness(24) };
             var missed = session.Words.Where((_, i) => session.Mistakes[i] > 0).Select(w => w.Name).Distinct().ToList();
             panel.Children.Add(Center(Ui.Text(IsArticle ? "打完了" : IsReview && !HasNext ? "今天的复习做完了" : missed.Count == 0 ? "全对" : "完成", 34, "Text", FontWeights.SemiBold)));

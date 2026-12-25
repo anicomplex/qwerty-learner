@@ -1,12 +1,6 @@
 name: shots
 on: { push: { branches: [screenshots] } }
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash .github/shots/mac.sh
   windows:
     runs-on: windows-latest
     timeout-minutes: 12
