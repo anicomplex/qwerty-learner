@@ -18,7 +18,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var sound: some View {
         head("主题", isFirst: true)
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
             swatch("auto", "跟随系统", [Theme.find("paper", isSystemDark: false), Theme.find("ink", isSystemDark: false)])
             ForEach(Theme.all) { t in swatch(t.id, t.name, [t]) }
         }

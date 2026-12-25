@@ -132,6 +132,8 @@ struct RootView: View {
                 }.help("换词库或章节  ⌘L")
             }
         }
+        // Without a title in between, macOS 26 would put the buttons right beside the name of the book.
+        ToolbarItem(placement: .automatic) { Spacer() }
         ToolbarItemGroup(placement: .primaryAction) {
             if model.page == nil && !model.isArticle && !model.isResultShown {
                 Button(action: model.toggleDictation) { Label("默写", systemImage: model.hiding == .none ? "eye" : "eye.slash") }.help("默写  ⌘D")
