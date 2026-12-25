@@ -1,9 +1,11 @@
 name: shots
 on: { push: { branches: [screenshots] } }
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 15
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: bash .github/shots/mac.sh
+      - run: dotnet build win/App -c Release -o out
+      - run: ./.github/shots/measure.ps1
+        shell: powershell
