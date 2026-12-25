@@ -6,13 +6,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: ./mac/build.sh
       - run: bash .github/shots/mac.sh
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: dotnet build win/App -c Release -o out
-      - run: ./.github/shots/win.ps1
-        shell: powershell

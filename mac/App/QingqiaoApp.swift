@@ -59,7 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var body: some Scene {
         Window("轻敲", id: "main") { RootView().environmentObject(delegate.model) }
             .defaultSize(width: 1000, height: 680)
+            #if TB_C
+            .windowToolbarStyle(.unified(showsTitle: true))
+            #else
             .windowToolbarStyle(.unified(showsTitle: false))
+            #endif
             .commands { Menus(model: delegate.model) }
     }
 }
@@ -115,6 +119,9 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.6), value: model.isZen)
         .environment(\.theme, theme)
         .frame(minWidth: 760, minHeight: 500)
+        #if TB_C
+        .navigationTitle("")
+        #endif
         .toolbar { tools }
         .toolbar(model.isZen ? .hidden : .automatic, for: .windowToolbar)
         .toolbarBackground(.hidden, for: .windowToolbar)
@@ -132,6 +139,11 @@ struct RootView: View {
                 }.help("换词库或章节  ⌘L")
             }
         }
+        #if TB_A
+        ToolbarItem(placement: .automatic) { Spacer() }
+        #elseif TB_B
+        if #available(macOS 26.0, *) { ToolbarSpacer(.flexible) }
+        #endif
         ToolbarItemGroup(placement: .primaryAction) {
             if model.page == nil && !model.isArticle && !model.isResultShown {
                 Button(action: model.toggleDictation) { Label("默写", systemImage: model.hiding == .none ? "eye" : "eye.slash") }.help("默写  ⌘D")

@@ -7,7 +7,7 @@ app="轻敲.app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/$app/Contents/MacOS" "$tmp/$app/Contents/Resources"
 for arch in ${ARCHS:-$(uname -m)}; do
   echo "编译 $arch …"
-  xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macosx13.0" -module-name Qingqiao Core/*.swift App/*.swift -o "$tmp/$arch"
+  xcrun swiftc ${FLAGS:-} -swift-version 5 -O -parse-as-library -target "$arch-apple-macosx13.0" -module-name Qingqiao Core/*.swift App/*.swift -o "$tmp/$arch"
 done
 xcrun lipo -create $(for arch in ${ARCHS:-$(uname -m)}; do echo "$tmp/$arch"; done) -output "$tmp/$app/Contents/MacOS/Qingqiao"
 xcrun strip -x "$tmp/$app/Contents/MacOS/Qingqiao"
