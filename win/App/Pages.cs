@@ -357,7 +357,7 @@ namespace Qingqiao
             }
 
             Head("关于");
-            panel.Children.Add(Ui.Text("轻敲 2.1。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。“菌译”词条选自 anicomplex/Junyi，限非商业使用。其余按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。", 12, "Sub"));
+            panel.Children.Add(Ui.Text("轻敲 2.1。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。“专业”里的词选自菌译（anicomplex/Junyi）。按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。", 12, "Sub"));
             var folder = Ui.TextButton("打开数据文件夹", () => Process.Start("explorer.exe", "\"" + store.Folder + "\"")); folder.HorizontalAlignment = HorizontalAlignment.Left; folder.Margin = new Thickness(-10, 8, 0, 0); folder.SetResourceReference(Control.ForegroundProperty, "Accent"); panel.Children.Add(folder);
             Unloaded += (_, __) => { if (!window.IsZen) window.Mixer.Ambient("", 0); };
         }

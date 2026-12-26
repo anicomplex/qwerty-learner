@@ -66,7 +66,7 @@ struct SettingsView: View {
             HStack { Text(k.0); Spacer(); Text(k.1).foregroundColor(theme.sub) }.font(.system(size: 13))
         }
         head("关于")
-        Text("轻敲 2.1。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。“菌译”词条选自 anicomplex/Junyi，限非商业使用。其余按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。").font(.system(size: 12)).foregroundColor(theme.sub)
+        Text("轻敲 2.1。词库、例句和按键音来自开源项目 Qwerty Learner，带编号的例句来自 Tatoeba（CC BY 2.0 FR）。“专业”里的词选自菌译（anicomplex/Junyi）。按 GPL-3.0 发布。只在下载单词发音时访问 dict.youdao.com。").font(.system(size: 12)).foregroundColor(theme.sub)
         Button("打开数据文件夹") { NSWorkspace.shared.open(model.store.folder) }.buttonStyle(.plain).font(.system(size: 13)).foregroundColor(theme.accent)
     }
 
