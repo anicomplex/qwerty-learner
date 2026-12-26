@@ -64,6 +64,21 @@ for (const tab of arrangedTabs) {
     }
   }
 }
+// Words of plant pathology and microbiology from MycoTrans, picked by how many papers use them, the most used first.
+const mycology = {
+  病害与防治: ['植物病害与防治', '病害、症状、农药和害虫'], 致病与免疫: ['致病与植物免疫', '侵染过程、致病机理和抗病性'], 真菌学: ['真菌学', '真菌的结构、形态描述和分类用词'],
+  微生物学: ['微生物学与生态', '细菌、群落、发酵和根际微生物'], 拉丁学名: ['常见拉丁学名', '病原菌、食用菌、寄主和害虫的学名'], 实验与分子: ['实验与分子生物学', '实验方法、分子生物学和论文常见缩写'], 作物与土壤: ['作物与土壤', '栽培、生育期、土壤和肥料'],
+}
+const special = fs.readFileSync(path.join(__dirname, 'junyi.tsv'), 'utf8').trim().split('\n').map((l) => l.split('\t'))
+catalog.push('T\t专业', ['S', '菌译 · 植物病理与微生物', '论文里常见的词，越常见越靠前'].join('\t'))
+Object.entries(mycology).forEach(([kind, [name, about]], i) => {
+  const lines = special.filter((w) => w[0] === kind).map(([, n, zh, us = '', uk = '', hasExample]) => {
+    const e = hasExample ? library[n] : undefined
+    return add([typed(n), tidy(zh), us, uk, '', ...(e ? [clean(e.en), clean(e.zh), clean(e.form), e.tatoeba ? `${e.tatoeba.id} ${clean(e.tatoeba.author)}` : ''] : [])])
+  })
+  catalog.push(['D', dicts.length, `junyi-${i + 1}`, name, about, lines.length, 'en', 'word', '', ''].join('\t'))
+  dicts.push(lines)
+})
 catalog.push('T\t文章')
 const kinds = { fable: '寓言', story: '故事', poem: '诗', classic: '名著选段', speech: '演讲', life: '健康与生活', nonfiction: '纪实', tech: '技术' }
 const credits = []

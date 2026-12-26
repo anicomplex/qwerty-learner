@@ -7,14 +7,14 @@ func w(_ s: String, _ note: String = "") -> Word { Word(s + "\t释义\t\t\t" + n
 func ms(_ f: () -> Void) -> Int { let t = DispatchTime.now().uptimeNanoseconds; f(); return Int((DispatchTime.now().uptimeNanoseconds - t) / 1_000_000) }
 
 let pack = try Pack(Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
-check(pack.books.count, 742, "books"); check(pack.tabs.count, 8, "tabs")
+check(pack.books.count, 749, "books"); check(pack.tabs.count, 9, "tabs")
 var words = 0, hash: UInt32 = 2166136261
 for b in pack.books { for c in Set([0, b.chapterCount - 1]).sorted() {
     let l = pack.words(b, c); words += l.count
     if l.isEmpty || l.contains(where: { $0.name == "" }) { check(0, 1, "empty \(b.id) \(c)") }
     for x in l { for u in x.line.utf8 { hash = (hash ^ UInt32(u)) &* 16777619 } }
 } }
-check(words, 19639, "words"); check(hash, 3574719195, "hash")
+check(words, 19860, "words"); check(hash, 844570440, "hash")
 print("a chapter opens in \(ms { for c in 0..<20 { _ = pack.words(pack.find("cet6")!, c * 3) } } / 20) ms")
 let cet = pack.find("cet4")!
 check(pack.words(cet, 0)[0].name, "cancel", "first"); check(cet.chapterCount, 131, "chapters"); check(pack.words(cet, 130).count, 7, "last chapter")

@@ -1,10 +1,10 @@
 using System; using System.IO; using System.Linq; using System.Text; using Qingqiao.Core;
 int n = 0; void Is(object got, object want, string what) { n++; if (!Equals(got, want)) { Console.WriteLine($"FAIL {what}: got {got}, want {want}"); Environment.ExitCode = 1; } }
 var pack = new Pack(File.ReadAllBytes(args[0]));
-Is(pack.Books.Count, 742, "books"); Is(pack.Tabs.Count, 8, "tabs");
+Is(pack.Books.Count, 749, "books"); Is(pack.Tabs.Count, 9, "tabs");
 long words = 0; uint hash = 2166136261;
 foreach (var b in pack.Books) foreach (int c in new[] { 0, b.ChapterCount - 1 }.Distinct()) { var l = pack.Words(b, c); words += l.Count; if (l.Count == 0 || l.Any(w => w.Name == "")) Is(0, 1, "empty " + b.Id + " " + c); foreach (var w in l) foreach (var x in Encoding.UTF8.GetBytes(w.Line)) hash = (hash ^ x) * 16777619; }
-Console.WriteLine($"words {words} hash {hash}"); Is(hash, 3574719195u, "hash");
+Console.WriteLine($"words {words} hash {hash}"); Is(hash, 844570440u, "hash");
 var watch = System.Diagnostics.Stopwatch.StartNew(); for (int c = 0; c < 20; c++) pack.Words(pack.Find("cet6"), c * 3); Console.WriteLine($"a chapter opens in {watch.ElapsedMilliseconds / 20} ms");
 var cet = pack.Find("cet4"); Is(pack.Words(cet, 0)[0].Name, "cancel", "first"); Is(cet.ChapterCount, 131, "chapters"); Is(pack.Words(cet, 130).Count, 7, "last chapter");
 Is(pack.Search("雅思").Count > 5, true, "search"); Is(pack.Search("人教 三上")[0].Id, "pep-2024-san1", "search set");
